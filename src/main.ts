@@ -1,6 +1,7 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
 import helmet from 'helmet';
@@ -10,13 +11,16 @@ import { validateProductionEnv } from './config/env.config';
 async function bootstrap(): Promise<void> {
   validateProductionEnv();
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
   const apiPrefix = configService.get<string>('apiPrefix') || 'v1';
   const port = configService.get<number>('port') || 3000;
   const corsOrigins = configService.get<string[]>('corsOrigins') || [];
+
+  // Trust Render / reverse-proxy headers (X-Forwarded-For) for accurate IP rate-limiting & audit logs
+  app.set('trust proxy', 1);
 
   app.setGlobalPrefix(apiPrefix);
 
@@ -55,8 +59,8 @@ async function bootstrap(): Promise<void> {
 
   app.enableShutdownHooks();
 
-  await app.listen(port);
-  logger.log(`NBI Backend listening on port ${port} (prefix /${apiPrefix})`);
+  await app.listen(port, '0.0.0.0');
+  logger.log(`NBI Backend listening on 0.0.0.0:${port} (prefix /${apiPrefix})`);
   logger.log(`Swagger documentation available at /api/docs`);
 }
 

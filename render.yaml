@@ -1,0 +1,69 @@
+services:
+  - type: web
+    name: nbi-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /v1/health
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: API_PREFIX
+        value: v1
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET_PUBLIC
+        value: nbi-public
+      - key: SUPABASE_STORAGE_BUCKET_PRIVATE
+        value: nbi-private
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 1h
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 30d
+      - key: SMS_PROVIDER
+        value: msg91
+      - key: SMS_PROVIDER_API_KEY
+        sync: false
+      - key: SMS_SENDER_ID
+        value: NBIND
+      - key: SMS_TEMPLATE_ID
+        sync: false
+      - key: OTP_EXPIRY_SECONDS
+        value: "300"
+      - key: OTP_RESEND_COOLDOWN_SECONDS
+        value: "30"
+      - key: OTP_MAX_ATTEMPTS
+        value: "5"
+      - key: ENABLE_DEV_OTP
+        value: "false"
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: THROTTLE_TTL_SECONDS
+        value: "60"
+      - key: THROTTLE_LIMIT
+        value: "120"
+      - key: OTP_THROTTLE_LIMIT
+        value: "5"
+      - key: MAX_UPLOAD_SIZE_BYTES
+        value: "10485760"
