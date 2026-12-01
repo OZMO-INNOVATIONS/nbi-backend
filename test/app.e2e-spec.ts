@@ -1,4 +1,4 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UserRole, UserStatus } from '@prisma/client';
 import request from 'supertest';
@@ -49,7 +49,9 @@ describe('NBI Backend HTTP E2E Smoke & Auth/RBAC Contracts', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('v1');
+    app.setGlobalPrefix('v1', {
+      exclude: [{ path: '', method: RequestMethod.GET }],
+    });
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -62,6 +64,13 @@ describe('NBI Backend HTTP E2E Smoke & Auth/RBAC Contracts', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('GET / returns API info instead of 404', async () => {
+    const res = await request(app.getHttpServer()).get('/').expect(200);
+    expect(res.body.status).toBe('success');
+    expect(res.body.data.apiBasePath).toBe('/v1');
+    expect(res.body.data.swaggerDocs).toBe('/api/docs');
   });
 
   it('GET /v1/health returns standard success envelope', async () => {

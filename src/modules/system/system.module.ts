@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { SystemController } from './system.controller';
+import { RootController, SystemController } from './system.controller';
 
 @Module({
-  controllers: [SystemController],
+  controllers: [RootController, SystemController],
 })
 export class SystemModule {}

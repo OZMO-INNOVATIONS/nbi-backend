@@ -1,4 +1,4 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -33,7 +33,9 @@ async function bootstrap(): Promise<void> {
   // Trust Render / reverse-proxy headers (X-Forwarded-For) for accurate IP rate-limiting & audit logs
   app.set('trust proxy', 1);
 
-  app.setGlobalPrefix(apiPrefix);
+  app.setGlobalPrefix(apiPrefix, {
+    exclude: [{ path: '', method: RequestMethod.GET }],
+  });
 
   app.use(
     helmet({
@@ -78,6 +80,9 @@ async function bootstrap(): Promise<void> {
       'Production REST API specification for NBI multi-institution communication platform',
     )
     .setVersion('1.0.0')
+    .addServer('/', 'Current Host')
+    .addServer('https://nbi-backend-140m.onrender.com', 'Render Live')
+    .addServer('http://localhost:3000', 'Local Development')
     .addBearerAuth()
     .build();
 

@@ -2,8 +2,9 @@
 
 > **Version:** `1.0.0`  
 > **Base Path (local):** `http://localhost:3000/v1`  
-> **Base Path (production):** `https://api.noticeboardindia.in/v1`  
-> **Interactive Swagger UI:** `/api/docs`  
+> **Base Path (Render live):** `https://nbi-backend-140m.onrender.com/v1`  
+> **Base Path (production domain):** `https://api.noticeboardindia.in/v1`  
+> **Interactive Swagger UI:** `https://nbi-backend-140m.onrender.com/api/docs` (`/api/docs`)  
 > **Content-Type:** `application/json` (and `multipart/form-data` for logo/media/attachment uploads)  
 > **Date Format:** ISO-8601 UTC strings (e.g., `2026-11-30T08:45:00.000Z`)
 

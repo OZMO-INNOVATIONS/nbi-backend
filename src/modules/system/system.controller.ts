@@ -6,6 +6,24 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 @ApiTags('System & Metadata')
 @Controller()
+export class RootController {
+  @Public()
+  @Get()
+  @ApiOperation({ summary: 'Root API information and navigation links' })
+  root() {
+    return {
+      service: 'Notice Board India (NBI) Backend API',
+      status: 'ok',
+      version: '1.0.0',
+      apiBasePath: '/v1',
+      healthEndpoint: '/v1/health',
+      swaggerDocs: '/api/docs',
+    };
+  }
+}
+
+@ApiTags('System & Metadata')
+@Controller()
 export class SystemController {
   constructor(
     private readonly prisma: PrismaService,

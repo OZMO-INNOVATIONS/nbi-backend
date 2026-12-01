@@ -41,8 +41,9 @@ Production-ready Modular Monolith REST API for **Notice Board India (NBI)** buil
    ```bash
    npm run start:dev
    ```
-   - API Base URL: `http://localhost:3000/v1`
-   - Swagger UI: `http://localhost:3000/api/docs`
+   - API Base URL (Local): `http://localhost:3000/v1`
+   - API Base URL (Render Live): `https://nbi-backend-140m.onrender.com/v1`
+   - Swagger UI: `https://nbi-backend-140m.onrender.com/api/docs` (`/api/docs`)
 
 ---
 
