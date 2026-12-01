@@ -1,0 +1,21 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nbi-backend-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    # Optional: enable local Redis for BullMQ & distributed caching if desired
+    # depends_on:
+    #   - redis
+
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: nbi-redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
