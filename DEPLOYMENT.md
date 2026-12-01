@@ -19,13 +19,13 @@
 
 ---
 
-## 2. Render Live Deployment & Auto-Deploy on `main`
+## 2. Render Live Deployment (Native Node — No Docker) & Auto-Deploy on `main`
 
-This repository includes [render.yaml](./render.yaml), an updated Alpine-compatible [Dockerfile](./Dockerfile) (with `openssl` installed for Prisma), and [.github/workflows/ci-deploy.yml](./.github/workflows/ci-deploy.yml).
+This repository is configured for **Render Native Node.js** via [render.yaml](./render.yaml) and [.github/workflows/ci-deploy.yml](./.github/workflows/ci-deploy.yml).
 
 ### Option A: Deploy via Render Blueprint (`render.yaml`) — Recommended
 1. Go to **Render Dashboard -> New + -> Blueprint** and connect `OZMO-INNOVATIONS/nbi-backend`.
-2. Render reads `render.yaml` automatically (`branch: main`, `autoDeploy: true`, `healthCheckPath: /v1/health`).
+2. Render reads `render.yaml` automatically (`runtime: node`, `branch: main`, `autoDeploy: true`, `healthCheckPath: /v1/health`).
 3. Fill in the prompted environment variables (`sync: false`):
    - `CORS_ORIGINS`: e.g. `https://noticeboardindia.in,http://localhost:8080`
    - `DATABASE_URL`: Supabase pooled connection string (`:6543/postgres?pgbouncer=true&connection_limit=10`)
@@ -37,31 +37,30 @@ This repository includes [render.yaml](./render.yaml), an updated Alpine-compati
 4. Click **Apply** to deploy.
 5. Every future `git push origin main` will automatically build and deploy on Render!
 
-### Option B: Existing Render Web Service (Manual Settings)
-If you already created the Web Service on Render without Blueprint:
-1. In **Render Service -> Settings**:
+### Option B: Existing Render Web Service (Switch from Docker to Node)
+If your existing Render service (`srv-...`) was created as Docker and you want to run **without Docker**:
+1. In **Render Dashboard -> Settings** (or recreate as a **Node** Web Service):
+   - **Language / Environment:** `Node`
    - **Branch:** `main`
-   - **Auto-Deploy:** `Yes` (or `After CI Checks Pass` if GitHub Actions is enabled)
+   - **Auto-Deploy:** `Yes`
+   - **Build Command:**
+     ```bash
+     npm ci --include=dev && npx prisma generate && npm run build
+     ```
+   - **Start Command:**
+     ```bash
+     npm run start:prod
+     ```
    - **Health Check Path:** `/v1/health`
-2. Ensure the required environment variables listed above are added under **Environment**.
-3. *(Optional CI-Gated Deploy)*: If you prefer Render to deploy **only after** GitHub Actions tests pass:
+   *(Note: Render does not allow switching an already-created Docker service's runtime in-place in Settings; if it's locked to Docker, simply delete that service or create a new **Web Service -> Language: Node** / **Blueprint** using `render.yaml`.)*
+2. *(Optional CI-Gated Deploy)*: If you prefer Render to deploy **only after** GitHub Actions tests pass:
    - Set Render **Auto-Deploy** to `No`.
    - Copy your **Deploy Hook** URL from **Render -> Settings -> Deploy Hook**.
    - Add it as a GitHub Repository Secret named `RENDER_DEPLOY_HOOK_URL` under **GitHub -> Settings -> Secrets and variables -> Actions**.
 
 ---
 
-## 3. Local Docker Deployment
-
-```bash
-docker compose up --build -d
-```
-
-Health check endpoint: `GET /v1/health`
-
----
-
-## 4. Production Readiness Checklist
+## 3. Production Readiness Checklist
 
 - `NODE_ENV=production`
 - Strong `JWT_SECRET` and `JWT_REFRESH_SECRET` (32+ random characters each)
