@@ -1,12 +1,16 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator';
+import { SupabaseService } from '../../common/services/supabase.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @ApiTags('System & Metadata')
 @Controller()
 export class SystemController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabaseService: SupabaseService,
+  ) {}
 
   @Public()
   @Get('health')
@@ -24,10 +28,13 @@ export class SystemController {
       database = 'not_configured';
     }
 
+    const storage = await this.supabaseService.checkStorageHealth();
+
     return {
       service: 'nbi-backend',
       status: 'ok',
       database,
+      storage,
       uptimeSeconds: Math.floor(process.uptime()),
     };
   }

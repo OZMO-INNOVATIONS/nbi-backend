@@ -6,29 +6,56 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { validateProductionEnv } from './config/env.config';
 
 async function bootstrap(): Promise<void> {
-  validateProductionEnv();
-
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
+  const nodeEnv = configService.get<string>('nodeEnv') || 'development';
   const apiPrefix = configService.get<string>('apiPrefix') || 'v1';
   const port = configService.get<number>('port') || 3000;
   const corsOrigins = configService.get<string[]>('corsOrigins') || [];
+  const smsProvider = configService.get<string>('otp.smsProvider') || 'dev';
+  const smsApiKey = configService.get<string>('otp.smsApiKey') || '';
+  const hasDb = Boolean(configService.get<string>('database.url'));
+  const hasSupabase = Boolean(
+    configService.get<string>('supabase.url') &&
+      (configService.get<string>('supabase.secretKey') ||
+        configService.get<string>('supabase.serviceRoleKey')),
+  );
+  const hasFcm = Boolean(configService.get<string>('firebaseServiceAccount'));
+  const hasRedis = Boolean(configService.get<string>('redisUrl'));
+  const usingEphemeralJwt = Boolean(
+    configService.get<boolean>('jwt.usingEphemeralSecret'),
+  );
 
   // Trust Render / reverse-proxy headers (X-Forwarded-For) for accurate IP rate-limiting & audit logs
   app.set('trust proxy', 1);
 
   app.setGlobalPrefix(apiPrefix);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+        },
+      },
+    }),
+  );
   app.use(compression());
 
+  const allowAllOrigins = corsOrigins.includes('*');
   app.enableCors({
-    origin: corsOrigins.length > 0 ? corsOrigins : false,
+    origin: allowAllOrigins
+      ? true
+      : corsOrigins.length > 0
+        ? corsOrigins
+        : false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
@@ -60,8 +87,31 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   await app.listen(port, '0.0.0.0');
-  logger.log(`NBI Backend listening on 0.0.0.0:${port} (prefix /${apiPrefix})`);
-  logger.log(`Swagger documentation available at /api/docs`);
+  logger.log(
+    `NBI Backend [${nodeEnv}] listening on 0.0.0.0:${port} (prefix /${apiPrefix})`,
+  );
+  logger.log(
+    `Config summary -> DB:${hasDb ? 'yes' : 'no'} | Storage:${hasSupabase ? 'yes' : 'no'} | SMS:${smsProvider} | FCM:${hasFcm ? 'yes' : 'off'} | Redis:${hasRedis ? 'yes' : 'memory'} | CORS:${corsOrigins.join(',')}`,
+  );
+  if (!hasDb || !hasSupabase) {
+    const missing: string[] = [];
+    if (!hasDb) missing.push('DATABASE_URL');
+    if (!hasSupabase) missing.push('SUPABASE_URL & SUPABASE_SECRET_KEY');
+    logger.warn(
+      `Incomplete environment setup (${missing.join(', ')}). Health/Docs are live, but DB/Storage endpoints require these variables in Render Environment.`,
+    );
+  }
+  if (usingEphemeralJwt) {
+    logger.warn(
+      'JWT_SECRET / JWT_REFRESH_SECRET not set — using ephemeral runtime secrets. Set both in Environment to persist login sessions across restarts.',
+    );
+  }
+  if (nodeEnv === 'production' && (smsProvider === 'dev' || !smsApiKey)) {
+    logger.warn(
+      'Production SMS provider API key is not configured. /auth/send-otp will return 503 until SMS_PROVIDER (msg91|twilio) and SMS_PROVIDER_API_KEY are set.',
+    );
+  }
+  logger.log('Swagger documentation available at /api/docs');
 }
 
 bootstrap().catch((error) => {

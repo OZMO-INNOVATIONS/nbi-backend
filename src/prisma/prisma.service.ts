@@ -17,7 +17,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   async onModuleInit(): Promise<void> {
     if (!process.env.DATABASE_URL) {
       this.logger.warn(
-        'DATABASE_URL is not configured. Database queries will fail until .env is configured.',
+        'DATABASE_URL is not configured. Database queries will fail until DATABASE_URL is set in environment.',
       );
       return;
     }
@@ -27,12 +27,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       this.logger.log('Connected to Supabase PostgreSQL via Prisma');
     } catch (error) {
       this.logger.error(
-        'Failed to connect to PostgreSQL during startup',
+        'Failed to connect to PostgreSQL during startup (check DATABASE_URL). /v1/health will report database=disconnected.',
         error instanceof Error ? error.stack : String(error),
       );
-      if (process.env.NODE_ENV === 'production') {
-        throw error;
-      }
     }
   }
 

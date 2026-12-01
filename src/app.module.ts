@@ -6,7 +6,7 @@ import { CommonModule } from './common/common.module';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { ResponseTransformInterceptor } from './common/interceptors/response-transform.interceptor';
-import { envConfig } from './config/env.config';
+import { envConfig, validateEnvironment } from './config/env.config';
 import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -24,7 +24,10 @@ import { PrismaModule } from './prisma/prisma.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: ['.env.local', '.env'],
+      expandVariables: true,
       load: [envConfig],
+      validate: validateEnvironment,
     }),
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],

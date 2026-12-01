@@ -23,10 +23,12 @@ services:
         sync: false
       - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_ANON_KEY
+      - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
+      - key: SUPABASE_SECRET_KEY
         sync: false
+      - key: SUPABASE_JWKS_URL
+        value: ""
       - key: SUPABASE_STORAGE_BUCKET_PUBLIC
         value: nbi-public
       - key: SUPABASE_STORAGE_BUCKET_PRIVATE
@@ -42,11 +44,15 @@ services:
       - key: SMS_PROVIDER
         value: msg91
       - key: SMS_PROVIDER_API_KEY
-        sync: false
+        value: ""
       - key: SMS_SENDER_ID
         value: NBIND
       - key: SMS_TEMPLATE_ID
-        sync: false
+        value: ""
+      - key: TWILIO_ACCOUNT_SID
+        value: ""
+      - key: TWILIO_FROM_NUMBER
+        value: ""
       - key: OTP_EXPIRY_SECONDS
         value: "300"
       - key: OTP_RESEND_COOLDOWN_SECONDS
@@ -56,9 +62,9 @@ services:
       - key: ENABLE_DEV_OTP
         value: "false"
       - key: FIREBASE_SERVICE_ACCOUNT
-        sync: false
+        value: ""
       - key: REDIS_URL
-        sync: false
+        value: ""
       - key: THROTTLE_TTL_SECONDS
         value: "60"
       - key: THROTTLE_LIMIT

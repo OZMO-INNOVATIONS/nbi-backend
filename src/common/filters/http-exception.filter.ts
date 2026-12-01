@@ -49,6 +49,14 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           details = body.details;
         }
       }
+    } else if (exception instanceof Prisma.PrismaClientInitializationError) {
+      statusCode = HttpStatus.SERVICE_UNAVAILABLE;
+      code = 'DATABASE_UNAVAILABLE';
+      message =
+        'Database connection is not configured or unavailable. Verify DATABASE_URL.';
+      this.logger.error(
+        `Prisma initialization error on ${request.method} ${request.url}: ${exception.message}`,
+      );
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       if (exception.code === 'P2002') {
         statusCode = HttpStatus.CONFLICT;
