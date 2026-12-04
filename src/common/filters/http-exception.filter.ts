@@ -58,7 +58,15 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
         `Prisma initialization error on ${request.method} ${request.url}: ${exception.message}`,
       );
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
-      if (exception.code === 'P2002') {
+      if (['P1001', 'P1002', 'P1008', 'P1017'].includes(exception.code)) {
+        statusCode = HttpStatus.SERVICE_UNAVAILABLE;
+        code = 'DATABASE_UNAVAILABLE';
+        message =
+          'Database connection is temporarily unavailable. Please verify DATABASE_URL and try again.';
+        this.logger.error(
+          `Prisma connection error ${exception.code} on ${request.method} ${request.url}: ${exception.message}`,
+        );
+      } else if (exception.code === 'P2002') {
         statusCode = HttpStatus.CONFLICT;
         code = 'UNIQUE_CONSTRAINT_VIOLATION';
         const target = (exception.meta?.target as string[] | undefined) || [];
@@ -78,6 +86,13 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           exception.message,
         );
       }
+    } else if (exception instanceof Prisma.PrismaClientRustPanicError) {
+      statusCode = HttpStatus.SERVICE_UNAVAILABLE;
+      code = 'DATABASE_UNAVAILABLE';
+      message = 'Database service error occurred. Please try again shortly.';
+      this.logger.error(
+        `Prisma panic on ${request.method} ${request.url}: ${exception.message}`,
+      );
     } else {
       this.logger.error(
         `Unhandled exception on ${request.method} ${request.url}`,

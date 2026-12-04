@@ -17,7 +17,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { UserRole } from '@prisma/client';
-import { sanitizeText } from '../../../common/utils/sanitize.util';
+import { normalizeIndianPhone, sanitizeText } from '../../../common/utils/sanitize.util';
 
 export enum SignupUserRole {
   institution = 'institution',
@@ -40,7 +40,7 @@ export class SendOtpDto {
   email!: string;
 
   @ApiProperty({ example: '8787878888' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => normalizeIndianPhone(value))
   @Matches(/^[6-9]\d{9}$/, {
     message: 'Must be a valid 10-digit Indian mobile number',
   })
@@ -66,7 +66,7 @@ export class SendOtpDto {
 
 export class ResendOtpDto {
   @ApiProperty({ example: '8787878888' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => normalizeIndianPhone(value))
   @Matches(/^[6-9]\d{9}$/, {
     message: 'Must be a valid 10-digit Indian mobile number',
   })
@@ -86,7 +86,7 @@ export class ResendOtpDto {
 
 export class VerifyOtpDto {
   @ApiProperty({ example: '8787878888' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => normalizeIndianPhone(value))
   @Matches(/^[6-9]\d{9}$/, {
     message: 'Must be a valid 10-digit Indian mobile number',
   })

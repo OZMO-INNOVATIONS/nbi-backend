@@ -72,13 +72,42 @@ describe('Environment Configuration & Validation', () => {
     ).toThrow(/JWT_REFRESH_SECRET must be different/);
   });
 
-  it('rejects ENABLE_DEV_OTP=true in production', () => {
+  it('rejects ENABLE_DEV_OTP=true when REQUIRE_LIVE_SMS=true in production', () => {
     expect(() =>
       validateEnvironment({
         ...validProdBase,
+        REQUIRE_LIVE_SMS: 'true',
         ENABLE_DEV_OTP: 'true',
       }),
-    ).toThrow(/ENABLE_DEV_OTP must be false in production/);
+    ).toThrow(/ENABLE_DEV_OTP must be false when REQUIRE_LIVE_SMS is true/);
+  });
+
+  it('defaults to sandbox fixed OTP 1234 when live SMS credentials are omitted', () => {
+    const prevEnv = process.env.NODE_ENV;
+    const prevProvider = process.env.SMS_PROVIDER;
+    const prevKey = process.env.SMS_PROVIDER_API_KEY;
+    const prevRequire = process.env.REQUIRE_LIVE_SMS;
+    const prevFixed = process.env.DEV_OTP_FIXED_CODE;
+
+    process.env.NODE_ENV = 'production';
+    process.env.SMS_PROVIDER = 'msg91';
+    delete process.env.SMS_PROVIDER_API_KEY;
+    delete process.env.REQUIRE_LIVE_SMS;
+    delete process.env.DEV_OTP_FIXED_CODE;
+
+    const cfg = envConfig();
+    expect(cfg.otp.enableDevOtp).toBe(true);
+    expect(cfg.otp.devOtpFixedCode).toBe('1234');
+
+    process.env.NODE_ENV = prevEnv;
+    if (prevProvider !== undefined) process.env.SMS_PROVIDER = prevProvider;
+    else delete process.env.SMS_PROVIDER;
+    if (prevKey !== undefined) process.env.SMS_PROVIDER_API_KEY = prevKey;
+    else delete process.env.SMS_PROVIDER_API_KEY;
+    if (prevRequire !== undefined) process.env.REQUIRE_LIVE_SMS = prevRequire;
+    else delete process.env.REQUIRE_LIVE_SMS;
+    if (prevFixed !== undefined) process.env.DEV_OTP_FIXED_CODE = prevFixed;
+    else delete process.env.DEV_OTP_FIXED_CODE;
   });
 
   it('rejects invalid positive integer values like PORT=abc', () => {

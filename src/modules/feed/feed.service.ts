@@ -55,10 +55,14 @@ export class FeedService {
         query,
       });
 
-    return {
-      items: items.map((post) =>
+    const formattedItems = await Promise.all(
+      items.map((post) =>
         this.formatPost(post, mutedSet.has(post.institutionId)),
       ),
+    );
+
+    return {
+      items: formattedItems,
       pagination: {
         page,
         limit,
@@ -687,7 +691,7 @@ export class FeedService {
     }
   }
 
-  private formatPost(
+  private async formatPost(
     post: {
       id: string;
       institutionId: string;
@@ -709,6 +713,7 @@ export class FeedService {
       attachments: Array<{
         id: string;
         fileUrl: string;
+        storagePath?: string | null;
         fileName: string;
         fileSizeLabel: string;
         mimeType: string;
@@ -719,7 +724,23 @@ export class FeedService {
     },
     isMuted: boolean,
   ) {
-    const primaryAttachment = post.attachments[0] ?? null;
+    const resolvedAttachments = await Promise.all(
+      post.attachments.map(async (att) => {
+        if (
+          att.storagePath &&
+          typeof this.mediaService.resolveAttachmentUrl === 'function'
+        ) {
+          const freshUrl = await this.mediaService.resolveAttachmentUrl(
+            att.storagePath,
+            att.fileUrl,
+          );
+          return { ...att, fileUrl: freshUrl };
+        }
+        return att;
+      }),
+    );
+
+    const primaryAttachment = resolvedAttachments[0] ?? null;
     const roleLabel =
       post.author.role === UserRole.institution
         ? 'Admin'
@@ -744,7 +765,7 @@ export class FeedService {
       attachmentName: primaryAttachment?.fileName ?? null,
       attachmentSize: primaryAttachment?.fileSizeLabel ?? null,
       attachmentUrl: primaryAttachment?.fileUrl ?? null,
-      attachments: post.attachments,
+      attachments: resolvedAttachments,
       likesCount: post.likesCount,
       isLiked: post.likes.length > 0,
       isBookmarked: post.bookmarks.length > 0,

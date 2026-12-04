@@ -156,6 +156,24 @@ export class MediaService {
     return { id: file.id, url: signedUrl, expiresInSeconds: 3600 };
   }
 
+  async resolveAttachmentUrl(
+    storagePath: string | null | undefined,
+    fallbackUrl: string,
+  ): Promise<string> {
+    if (!storagePath || !this.supabaseService.isConfigured()) {
+      return fallbackUrl;
+    }
+    try {
+      return await this.supabaseService.createSignedUrl(
+        this.supabaseService.getPrivateBucket(),
+        storagePath,
+        3600,
+      );
+    } catch {
+      return fallbackUrl;
+    }
+  }
+
   async deleteMedia(mediaId: string, actorId: string, actorRole: UserRole) {
     const file = await this.prisma.mediaFile.findUnique({
       where: { id: mediaId },
@@ -215,6 +233,23 @@ export class MediaService {
         throw new BadRequestException({
           code: 'INVALID_FILE_SIGNATURE',
           message: 'File content does not match JPEG format.',
+        });
+      }
+    } else if (mimeType === 'image/webp') {
+      const riff = buffer.subarray(0, 4).toString('ascii');
+      const webp = buffer.subarray(8, 12).toString('ascii');
+      if (riff !== 'RIFF' || (buffer.length >= 12 && webp !== 'WEBP')) {
+        throw new BadRequestException({
+          code: 'INVALID_FILE_SIGNATURE',
+          message: 'File content does not match WebP format.',
+        });
+      }
+    } else if (mimeType === 'video/mp4') {
+      const ftyp = buffer.subarray(4, 8).toString('ascii');
+      if (buffer.length >= 8 && ftyp !== 'ftyp') {
+        throw new BadRequestException({
+          code: 'INVALID_FILE_SIGNATURE',
+          message: 'File content does not match MP4 format.',
         });
       }
     } else if (mimeType === 'image/svg+xml') {

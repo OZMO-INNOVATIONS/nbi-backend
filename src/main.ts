@@ -16,8 +16,14 @@ async function bootstrap(): Promise<void> {
   const apiPrefix = configService.get<string>('apiPrefix') || 'v1';
   const port = configService.get<number>('port') || 3000;
   const corsOrigins = configService.get<string[]>('corsOrigins') || [];
+  const allowLocalhostCors =
+    configService.get<boolean>('allowLocalhostCors') ?? true;
   const smsProvider = configService.get<string>('otp.smsProvider') || 'dev';
   const smsApiKey = configService.get<string>('otp.smsApiKey') || '';
+  const enableDevOtp = Boolean(configService.get<boolean>('otp.enableDevOtp'));
+  const requireLiveSms = Boolean(
+    configService.get<boolean>('otp.requireLiveSms'),
+  );
   const hasDb = Boolean(configService.get<string>('database.url'));
   const hasSupabase = Boolean(
     configService.get<string>('supabase.url') &&
@@ -52,15 +58,49 @@ async function bootstrap(): Promise<void> {
   app.use(compression());
 
   const allowAllOrigins = corsOrigins.includes('*');
+  const localhostOriginRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+  const originPatterns = corsOrigins
+    .filter((o) => o !== '*' && o.includes('*'))
+    .map(
+      (pattern) =>
+        new RegExp(
+          `^${pattern
+            .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+            .replace(/\*/g, '.*')}$`,
+          'i',
+        ),
+    );
+
   app.enableCors({
-    origin: allowAllOrigins
-      ? true
-      : corsOrigins.length > 0
-        ? corsOrigins
-        : false,
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      if (!origin) {
+        return callback(null, true);
+      }
+      const normalized = origin.trim().replace(/\/+$/, '');
+      if (allowAllOrigins || corsOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      if (allowLocalhostCors && localhostOriginRegex.test(normalized)) {
+        return callback(null, true);
+      }
+      if (originPatterns.some((regex) => regex.test(normalized))) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'Origin',
+      'X-Requested-With',
+    ],
     credentials: true,
+    optionsSuccessStatus: 204,
   });
 
   app.useGlobalPipes(
@@ -81,7 +121,8 @@ async function bootstrap(): Promise<void> {
     )
     .setVersion('1.0.0')
     .addServer('/', 'Current Host')
-    .addServer('https://nbi-backend-140m.onrender.com', 'Render Live')
+    .addServer('https://nbi-backend-h77d.onrender.com', 'Render Live')
+    .addServer('https://nbi-backend-140m.onrender.com', 'Render Alternate')
     .addServer('http://localhost:3000', 'Local Development')
     .addBearerAuth()
     .build();
@@ -111,9 +152,13 @@ async function bootstrap(): Promise<void> {
       'JWT_SECRET / JWT_REFRESH_SECRET not set — using ephemeral runtime secrets. Set both in Environment to persist login sessions across restarts.',
     );
   }
-  if (nodeEnv === 'production' && (smsProvider === 'dev' || !smsApiKey)) {
+  if (requireLiveSms && (smsProvider === 'dev' || !smsApiKey)) {
     logger.warn(
-      'Production SMS provider API key is not configured. /auth/send-otp will return 503 until SMS_PROVIDER (msg91|twilio) and SMS_PROVIDER_API_KEY are set.',
+      'REQUIRE_LIVE_SMS=true but SMS_PROVIDER_API_KEY is not configured. /auth/send-otp will return 503 until configured.',
+    );
+  } else if (enableDevOtp) {
+    logger.log(
+      'OTP mode: Sandbox/Test OTP active (set REQUIRE_LIVE_SMS=true and MSG91/Twilio credentials for live SMS delivery).',
     );
   }
   logger.log('Swagger documentation available at /api/docs');

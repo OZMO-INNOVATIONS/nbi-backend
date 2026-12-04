@@ -11,7 +11,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-import { sanitizeText } from '../../../common/utils/sanitize.util';
+import { normalizeIndianPhone, sanitizeText } from '../../../common/utils/sanitize.util';
 
 export class CheckSubdomainQueryDto {
   @ApiProperty({ example: 'oxford-high-school-workspace' })
@@ -81,7 +81,7 @@ export class CreateWorkspaceDto {
   adminEmail!: string;
 
   @ApiProperty({ example: '8787878888' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => normalizeIndianPhone(value))
   @Matches(/^[6-9]\d{9}$/, {
     message: 'Must be a valid 10-digit Indian mobile number',
   })
@@ -109,6 +109,7 @@ export class CreateWorkspaceDto {
 
 export class AddWorkspaceMemberDto {
   @ApiProperty({ example: '9876543210' })
+  @Transform(({ value }) => normalizeIndianPhone(value))
   @Matches(/^[6-9]\d{9}$/)
   phone!: string;
 

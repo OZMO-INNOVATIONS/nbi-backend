@@ -106,12 +106,19 @@ export class AuthService {
       resendAvailableAt: new Date(now + resendCooldown * 1000),
     });
 
-    await this.smsProvider.sendOtp({
-      phone: dto.phone,
-      countryCode,
-      otp,
-      expiryMinutes: Math.max(1, Math.ceil(expirySeconds / 60)),
-    });
+    try {
+      await this.smsProvider.sendOtp({
+        phone: dto.phone,
+        countryCode,
+        otp,
+        expiryMinutes: Math.max(1, Math.ceil(expirySeconds / 60)),
+      });
+    } catch (error) {
+      await this.prisma.otpVerification
+        .delete({ where: { id: session.id } })
+        .catch(() => undefined);
+      throw error;
+    }
 
     await this.auditService.log({
       actorId: existingUser?.id ?? null,
@@ -590,9 +597,8 @@ export class AuthService {
   private generateOtpCode(): string {
     const enableDevOtp = this.configService.get<boolean>('otp.enableDevOtp');
     const fixedCode = this.configService.get<string>('otp.devOtpFixedCode');
-    const nodeEnv = this.configService.get<string>('nodeEnv');
 
-    if (nodeEnv !== 'production' && enableDevOtp && fixedCode && /^\d{4}$/.test(fixedCode)) {
+    if (enableDevOtp && fixedCode && /^\d{4}$/.test(fixedCode)) {
       return fixedCode;
     }
 

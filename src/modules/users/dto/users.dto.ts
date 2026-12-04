@@ -13,7 +13,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-import { sanitizeText } from '../../../common/utils/sanitize.util';
+import { normalizeIndianPhone, sanitizeText } from '../../../common/utils/sanitize.util';
 
 export class UpdateProfileDto {
   @ApiPropertyOptional({ example: 'Rahul Dev Sharma' })
@@ -35,7 +35,7 @@ export class UpdateProfileDto {
     description: 'If changing phone number, use /user/phone/request-change + verify-change first',
   })
   @IsOptional()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => normalizeIndianPhone(value))
   @Matches(/^[6-9]\d{9}$/, {
     message: 'Must be a valid 10-digit Indian mobile number',
   })
@@ -80,7 +80,7 @@ export class UpdateProfileDto {
 
 export class RequestPhoneChangeDto {
   @ApiPropertyOptional({ example: '9876543211' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => normalizeIndianPhone(value))
   @Matches(/^[6-9]\d{9}$/, {
     message: 'Must be a valid 10-digit Indian mobile number',
   })
@@ -89,7 +89,7 @@ export class RequestPhoneChangeDto {
 
 export class VerifyPhoneChangeDto {
   @ApiPropertyOptional({ example: '9876543211' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => normalizeIndianPhone(value))
   @Matches(/^[6-9]\d{9}$/)
   newPhone!: string;
 

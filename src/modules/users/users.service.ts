@@ -124,10 +124,9 @@ export class UsersService {
       this.configService.get<number>('otp.resendCooldownSeconds') || 30;
     const enableDevOtp = this.configService.get<boolean>('otp.enableDevOtp');
     const fixedCode = this.configService.get<string>('otp.devOtpFixedCode');
-    const nodeEnv = this.configService.get<string>('nodeEnv');
 
     const otp =
-      nodeEnv !== 'production' && enableDevOtp && fixedCode && /^\d{4}$/.test(fixedCode)
+      enableDevOtp && fixedCode && /^\d{4}$/.test(fixedCode)
         ? fixedCode
         : String(randomInt(1000, 10000));
 

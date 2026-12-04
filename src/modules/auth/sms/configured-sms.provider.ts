@@ -10,30 +10,51 @@ export class ConfiguredSmsProvider implements SmsProvider {
 
   async sendOtp(payload: SendSmsOtpPayload): Promise<void> {
     const provider = this.configService.get<string>('otp.smsProvider') || 'dev';
-    const nodeEnv = this.configService.get<string>('nodeEnv') || 'development';
     const apiKey = this.configService.get<string>('otp.smsApiKey') || '';
+    const requireLiveSms = Boolean(
+      this.configService.get<boolean>('otp.requireLiveSms'),
+    );
     const fullPhone = `${payload.countryCode}${payload.phone}`;
 
     if (provider === 'msg91') {
-      await this.sendViaMsg91(fullPhone, payload.otp, apiKey);
-      return;
+      if (apiKey) {
+        await this.sendViaMsg91(fullPhone, payload.otp, apiKey);
+        return;
+      }
+      if (requireLiveSms) {
+        throw new ServiceUnavailableException({
+          code: 'SMS_PROVIDER_NOT_CONFIGURED',
+          message: 'MSG91 SMS_PROVIDER_API_KEY is missing.',
+        });
+      }
     }
 
     if (provider === 'twilio') {
-      await this.sendViaTwilio(fullPhone, payload.otp, payload.expiryMinutes, apiKey);
-      return;
+      const accountSid = this.configService.get<string>('otp.twilioAccountSid') || '';
+      const fromNumber = this.configService.get<string>('otp.twilioFromNumber') || '';
+      if (apiKey && accountSid && fromNumber) {
+        await this.sendViaTwilio(fullPhone, payload.otp, payload.expiryMinutes, apiKey);
+        return;
+      }
+      if (requireLiveSms) {
+        throw new ServiceUnavailableException({
+          code: 'SMS_PROVIDER_NOT_CONFIGURED',
+          message:
+            'Twilio credentials (TWILIO_ACCOUNT_SID, SMS_PROVIDER_API_KEY, TWILIO_FROM_NUMBER) are missing.',
+        });
+      }
     }
 
-    if (nodeEnv === 'production') {
+    if (requireLiveSms) {
       throw new ServiceUnavailableException({
         code: 'SMS_PROVIDER_NOT_CONFIGURED',
         message: 'A production SMS provider (msg91 or twilio) must be configured.',
       });
     }
 
-    // In non-production dev mode, never log the raw OTP value to stdout/logs
+    // In sandbox/dev OTP mode (before live SMS gateway is configured), never log raw OTP
     this.logger.log(
-      `[DEV SMS] Dispatched OTP notification to ${this.maskPhone(fullPhone)} (expires in ${payload.expiryMinutes}m)`,
+      `[SANDBOX OTP] OTP session prepared for ${this.maskPhone(fullPhone)} (expires in ${payload.expiryMinutes}m)`,
     );
   }
 

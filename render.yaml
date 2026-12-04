@@ -16,7 +16,9 @@ services:
       - key: API_PREFIX
         value: v1
       - key: CORS_ORIGINS
-        sync: false
+        value: https://noticeboardindia.in,http://localhost:8080,http://localhost:3000
+      - key: ALLOW_LOCALHOST_CORS
+        value: "true"
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
@@ -42,7 +44,9 @@ services:
       - key: JWT_REFRESH_EXPIRES_IN
         value: 30d
       - key: SMS_PROVIDER
-        value: msg91
+        value: dev
+      - key: REQUIRE_LIVE_SMS
+        value: "false"
       - key: SMS_PROVIDER_API_KEY
         value: ""
       - key: SMS_SENDER_ID
@@ -60,7 +64,9 @@ services:
       - key: OTP_MAX_ATTEMPTS
         value: "5"
       - key: ENABLE_DEV_OTP
-        value: "false"
+        value: "true"
+      - key: DEV_OTP_FIXED_CODE
+        value: "1234"
       - key: FIREBASE_SERVICE_ACCOUNT
         value: ""
       - key: REDIS_URL

@@ -24,8 +24,11 @@
     "prisma:migrate": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:pull": "prisma db pull",
-    "prisma:seed": "ts-node prisma/seed.ts",
+    "prisma:seed": "node --env-file-if-exists=.env -r ts-node/register/transpile-only prisma/seed.ts",
     "typecheck": "tsc --noEmit"
+  },
+  "prisma": {
+    "seed": "node --env-file-if-exists=.env -r ts-node/register/transpile-only prisma/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

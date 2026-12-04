@@ -21,6 +21,25 @@ export function slugifyWorkspaceName(value: string): string {
   return base || 'institution-workspace';
 }
 
+/**
+ * Normalizes Indian mobile input into a clean 10-digit string when formatted
+ * with spaces, hyphens, or leading +91 / 91 / 0 prefixes.
+ */
+export function normalizeIndianPhone(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim().replace(/[\s()-]/g, '');
+  if (/^\+91[6-9]\d{9}$/.test(trimmed)) {
+    return trimmed.slice(3);
+  }
+  if (/^91[6-9]\d{9}$/.test(trimmed)) {
+    return trimmed.slice(2);
+  }
+  if (/^0[6-9]\d{9}$/.test(trimmed)) {
+    return trimmed.slice(1);
+  }
+  return trimmed;
+}
+
 export function formatFileSizeLabel(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;

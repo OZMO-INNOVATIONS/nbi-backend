@@ -5,6 +5,7 @@ export interface AppEnvironment {
   port: number;
   apiPrefix: string;
   corsOrigins: string[];
+  allowLocalhostCors: boolean;
   database: {
     url: string;
     directUrl: string;
@@ -38,6 +39,7 @@ export interface AppEnvironment {
     maxAttempts: number;
     enableDevOtp: boolean;
     devOtpFixedCode?: string;
+    requireLiveSms: boolean;
   };
   firebaseServiceAccount: string;
   redisUrl: string;
@@ -127,6 +129,25 @@ export const envConfig = (): AppEnvironment => {
 
   const hasJwtSecret = Boolean(process.env.JWT_SECRET?.trim());
   const hasRefreshSecret = Boolean(process.env.JWT_REFRESH_SECRET?.trim());
+  const smsApiKey = process.env.SMS_PROVIDER_API_KEY || '';
+  const requireLiveSms = process.env.REQUIRE_LIVE_SMS === 'true';
+  const hasLiveSmsCredentials =
+    (smsProvider === 'msg91' && Boolean(smsApiKey)) ||
+    (smsProvider === 'twilio' &&
+      Boolean(smsApiKey) &&
+      Boolean(process.env.TWILIO_ACCOUNT_SID) &&
+      Boolean(process.env.TWILIO_FROM_NUMBER));
+
+  const explicitDevOtp = process.env.ENABLE_DEV_OTP === 'true';
+  const autoSandboxOtp = !requireLiveSms && !hasLiveSmsCredentials;
+  const enableDevOtp =
+    !requireLiveSms && (explicitDevOtp || autoSandboxOtp || smsProvider === 'dev');
+  const rawFixedCode = (process.env.DEV_OTP_FIXED_CODE || '').trim();
+  const devOtpFixedCode = /^\d{4}$/.test(rawFixedCode)
+    ? rawFixedCode
+    : enableDevOtp
+      ? '1234'
+      : undefined;
 
   const jwtSecret = hasJwtSecret
     ? process.env.JWT_SECRET!.trim()
@@ -145,6 +166,7 @@ export const envConfig = (): AppEnvironment => {
     port: parsePositiveInt(process.env.PORT, 3000, 'PORT'),
     apiPrefix: (process.env.API_PREFIX || 'v1').replace(/^\/+|\/+$/g, ''),
     corsOrigins: normalizeOrigins(process.env.CORS_ORIGINS),
+    allowLocalhostCors: process.env.ALLOW_LOCALHOST_CORS !== 'false',
     database: {
       url: process.env.DATABASE_URL || '',
       directUrl: process.env.DIRECT_URL || '',
@@ -169,7 +191,7 @@ export const envConfig = (): AppEnvironment => {
     },
     otp: {
       smsProvider,
-      smsApiKey: process.env.SMS_PROVIDER_API_KEY || '',
+      smsApiKey,
       smsSenderId: process.env.SMS_SENDER_ID || 'NBIND',
       smsTemplateId: process.env.SMS_TEMPLATE_ID || '',
       twilioAccountSid: process.env.TWILIO_ACCOUNT_SID || '',
@@ -189,11 +211,9 @@ export const envConfig = (): AppEnvironment => {
         5,
         'OTP_MAX_ATTEMPTS',
       ),
-      enableDevOtp: nodeEnv !== 'production' && process.env.ENABLE_DEV_OTP === 'true',
-      devOtpFixedCode:
-        nodeEnv !== 'production' && process.env.DEV_OTP_FIXED_CODE
-          ? process.env.DEV_OTP_FIXED_CODE
-          : undefined,
+      enableDevOtp,
+      devOtpFixedCode,
+      requireLiveSms,
     },
     firebaseServiceAccount: process.env.FIREBASE_SERVICE_ACCOUNT || '',
     redisUrl: process.env.REDIS_URL || '',
@@ -300,8 +320,13 @@ export function validateEnvironment(
     );
   }
 
-  if (String(config.ENABLE_DEV_OTP || 'false').toLowerCase() === 'true') {
-    throw new Error('ENABLE_DEV_OTP must be false in production.');
+  if (
+    String(config.REQUIRE_LIVE_SMS || 'false').toLowerCase() === 'true' &&
+    String(config.ENABLE_DEV_OTP || 'false').toLowerCase() === 'true'
+  ) {
+    throw new Error(
+      'ENABLE_DEV_OTP must be false when REQUIRE_LIVE_SMS is true in production.',
+    );
   }
 
   return config;
